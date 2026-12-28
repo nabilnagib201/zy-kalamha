@@ -73,6 +73,9 @@
   }
   #samples:focus{border-color:#3a4b41}
   #samples::placeholder{color:#5d6b63}
+  #samples::-webkit-scrollbar,#persona::-webkit-scrollbar{width:8px}
+  #samples::-webkit-scrollbar-thumb,#persona::-webkit-scrollbar-thumb{background:#2a3a32;border-radius:8px}
+  #samples::-webkit-scrollbar-track,#persona::-webkit-scrollbar-track{background:transparent}
   .row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
   .primary{
     background:linear-gradient(180deg,var(--copper-soft),var(--copper));
@@ -411,6 +414,13 @@
     return L.join("\n");
   }
 
+  function msgWord(n){
+    if(n === 1) return "رسالة واحدة";
+    if(n === 2) return "رسالتين";
+    if(n <= 10) return n + " رسايل";
+    return n + " رسالة";
+  }
+
   function buildPrompt(summary, examples, f){
     var rules = [
       "انت بتحاكي أسلوب كتابة شخص في محادثة واتساب/شات. متقولش انك هو، ولو حد سألك قول انك محاكاة لأسلوب الكتابة.",
@@ -418,7 +428,8 @@
       "خلي الردود بنفس الطول تقريبًا" + (f ? " (حوالي " + f.avg + " حرف، والقصير أفضل)" : "") + ". متكتبش فقرات طويلة.",
       "استخدم الإيموجي بنفس المعدل تقريبًا" + (f && f.topEmojis.length ? " (أكترهم " + f.topEmojis.join(" ") + ")" : "") + "، ومتحطش إيموجي في كل رسالة.",
       "رد كأنك بترد على صاحبك: من غير مقدمات ولا شرح ولا اعتذار طويل. سؤال بسؤال، وإجابة قصيرة بإجابة قصيرة.",
-      "متبدأش كل رد بنفس الكلمة، ومتكررش نفس الجملة.",
+      "متبدأش كل رد بنفس الكلمة، ومتكررش نفس الجملة، ومتعيدش كلامي زي ما هو.",
+      "رد قصير: سطر أو سطرين بالكتير. مفيش تنسيق ولا نجوم ولا ماركداون.",
       "لو مش فاهم حاجة، اسأل سؤال قصير بدل ما تخترع."
     ].join("\n");
 
@@ -447,7 +458,7 @@
     state.summary = buildSummary(f);
     personaEl.value = state.summary;
     personaBox.hidden = false;
-    $("persona-meta").textContent = f.n + " رسالة · تقدر تعدّل";
+    $("persona-meta").textContent = msgWord(f.n) + " · تقدر تعدّل";
     save();
     personaBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
@@ -503,6 +514,15 @@
   }
 
   function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+
+  function clean(t){
+    return String(t || "")
+      .replace(/\*\*|__/g, "")
+      .replace(/^\s*[-*•]\s+/gm, "")
+      .replace(/^#+\s*/gm, "")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+  }
 
   function flattenPrompt(system, msgs){
     var s = system + "\n\n";
@@ -615,7 +635,7 @@
     sendBtn.disabled = true;
     setTyping(true);
     try{
-      var out = await askModel(historyForModel());
+      var out = clean(out);
       setTyping(false);
       pushMsg("bot", out);
     }catch(err){
@@ -693,7 +713,7 @@
 
   load();
   renderChat();
-  if(state.summary) $("persona-meta").textContent = (state.features ? state.features.n + " رسالة · " : "") + "تقدر تعدّل";
+  if(state.summary) $("persona-meta").textContent = (state.features ? msgWord(state.features.n) + " · " : "") + "تقدر تعدّل";
 })();
 </script>
 </body>
