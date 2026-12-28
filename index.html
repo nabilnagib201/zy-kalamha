@@ -1,0 +1,700 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0b0f0d" />
+<meta name="description" content="زي كلامها — تطبيق صغير بيبني شخصية بتحاكي أسلوب كتابة حد من الكلام اللي بتلزقه، وبتتكلم معاه." />
+<title>زي كلامها</title>
+<style>
+  :root{
+    --bg:#0b0f0d;
+    --bg2:#111815;
+    --surface:#151d19;
+    --surface2:#1c2621;
+    --line:#26332c;
+    --text:#eae5db;
+    --muted:#8b9b91;
+    --copper:#c98a4b;
+    --copper-soft:#e3b07a;
+    --sand:#e8d5b5;
+    --danger:#d0705f;
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:
+      radial-gradient(900px 520px at 85% -12%, #17241d 0%, rgba(11,15,13,0) 62%),
+      radial-gradient(700px 420px at 8% 108%, #1a1f16 0%, rgba(11,15,13,0) 60%),
+      var(--bg);
+    color:var(--text);
+    font-family:"SF Arabic","Geeza Pro","Segoe UI",Tahoma,system-ui,-apple-system,"Noto Naskh Arabic",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+  button{font-family:inherit;color:inherit;cursor:pointer;border:0;background:none}
+  textarea{font-family:inherit}
+  .app{
+    max-width:640px;margin:0 auto;min-height:100%;
+    display:flex;flex-direction:column;
+    padding:0 14px calc(14px + env(safe-area-inset-bottom));
+  }
+  header{padding:20px 4px 10px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .brand{display:flex;align-items:center;gap:9px}
+  .brand h1{margin:0;font-size:19px;font-weight:650;letter-spacing:.2px}
+  .brand .mark{
+    width:26px;height:26px;border-radius:9px;
+    background:linear-gradient(145deg,var(--copper-soft),var(--copper));
+    display:grid;place-items:center;font-size:13px;color:#1b1207;font-weight:700;
+    box-shadow:0 4px 14px rgba(201,138,75,.28);
+  }
+  .tagline{color:var(--muted);font-size:12px;margin:2px 0 0}
+  .tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);padding:4px;border-radius:14px}
+  .tabs button{
+    padding:7px 13px;border-radius:10px;font-size:13px;color:var(--muted);transition:.18s;
+  }
+  .tabs button.on{background:var(--surface2);color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
+  main{flex:1;display:flex;flex-direction:column;min-height:0}
+  section{display:none;flex:1;flex-direction:column;min-height:0}
+  section.on{display:flex}
+  .card{
+    background:linear-gradient(180deg,var(--surface),#121a16);
+    border:1px solid var(--line);border-radius:var(--radius);padding:16px;
+  }
+  h2{font-size:15px;margin:0 0 6px;font-weight:640}
+  .hint{color:var(--muted);font-size:12.5px;line-height:1.7;margin:0 0 12px}
+  #samples{
+    width:100%;min-height:180px;resize:vertical;
+    background:#0e1512;border:1px solid var(--line);border-radius:14px;
+    padding:13px;color:var(--text);font-size:14px;line-height:1.9;
+    outline:none;transition:border-color .18s;
+  }
+  #samples:focus{border-color:#3a4b41}
+  #samples::placeholder{color:#5d6b63}
+  .row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .primary{
+    background:linear-gradient(180deg,var(--copper-soft),var(--copper));
+    color:#1a1108;font-weight:700;font-size:14px;
+    padding:11px 18px;border-radius:13px;
+    box-shadow:0 6px 18px rgba(201,138,75,.22);
+    transition:transform .12s, box-shadow .18s;
+  }
+  .primary:active{transform:translateY(1px)}
+  .primary:disabled{opacity:.5;box-shadow:none;cursor:default}
+  .ghost{
+    border:1px solid var(--line);background:var(--surface2);
+    color:var(--muted);font-size:13px;padding:10px 14px;border-radius:12px;
+  }
+  .ghost:hover{color:var(--text)}
+  .small{padding:7px 11px;font-size:12px;border-radius:10px}
+  .box-head{display:flex;align-items:baseline;justify-content:space-between;margin:18px 0 8px;font-size:13px;font-weight:600}
+  .box-head span{font-size:11.5px;color:var(--muted);font-weight:400}
+  #persona{
+    width:100%;min-height:210px;resize:vertical;
+    background:#0e1512;border:1px solid var(--line);border-radius:14px;
+    padding:13px;color:var(--sand);font-size:13.5px;line-height:2;
+    outline:none;
+  }
+  #persona:focus{border-color:#3a4b41}
+  details.privacy{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+  details.privacy summary{cursor:pointer;color:var(--muted);font-size:12.5px;list-style:none}
+  details.privacy summary::-webkit-details-marker{display:none}
+  details.privacy summary::before{content:"◦ ";color:var(--copper)}
+  details.privacy p{color:var(--muted);font-size:12px;line-height:1.9;margin:8px 0 0}
+  .privacy b{color:var(--sand);font-weight:600}
+
+  /* chat */
+  #chatlog{
+    flex:1;overflow-y:auto;padding:8px 2px 4px;
+    display:flex;flex-direction:column;gap:9px;
+    scrollbar-width:thin;scrollbar-color:#2a3a32 transparent;
+  }
+  .msg{max-width:80%;padding:10px 13px;border-radius:16px;font-size:14.5px;line-height:1.75;white-space:pre-wrap;word-break:break-word;animation:pop .18s ease-out}
+  @keyframes pop{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+  .msg.bot{align-self:flex-start;background:var(--surface2);border:1px solid var(--line);border-bottom-right-radius:6px}
+  .msg.user{align-self:flex-end;background:linear-gradient(180deg,#2a2318,#241d13);border:1px solid #3b3020;color:#f2e6d4;border-bottom-left-radius:6px}
+  .empty{
+    margin:auto;text-align:center;color:var(--muted);font-size:13px;line-height:1.9;padding:24px;
+  }
+  .empty .big{font-size:26px;display:block;margin-bottom:10px;opacity:.85}
+  .notice{
+    align-self:center;max-width:92%;text-align:center;
+    font-size:12.5px;color:var(--sand);line-height:1.8;
+    background:#1d1a12;border:1px solid #3a3120;border-radius:12px;padding:9px 12px;
+    display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;
+  }
+  .notice.err{color:#f0c4ba;background:#231614;border-color:#452720}
+  #typing{align-self:flex-start;display:flex;gap:4px;padding:12px 15px;background:var(--surface2);border:1px solid var(--line);border-radius:16px;border-bottom-right-radius:6px}
+  #typing i{width:6px;height:6px;border-radius:50%;background:var(--muted);display:block;animation:blink 1.1s infinite}
+  #typing i:nth-child(2){animation-delay:.15s}
+  #typing i:nth-child(3){animation-delay:.3s}
+  @keyframes blink{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-2px)}}
+  .composer{
+    display:flex;gap:8px;align-items:flex-end;
+    background:var(--surface);border:1px solid var(--line);border-radius:20px;
+    padding:7px 7px 7px 10px;margin-top:10px;
+  }
+  #input{
+    flex:1;background:none;border:0;outline:none;color:var(--text);
+    font-size:14.5px;line-height:1.6;resize:none;max-height:130px;padding:8px 4px;
+  }
+  #input::placeholder{color:#5d6b63}
+  #send{
+    width:38px;height:38px;border-radius:50%;flex:0 0 auto;
+    background:linear-gradient(180deg,var(--copper-soft),var(--copper));
+    color:#1a1108;font-size:17px;font-weight:700;display:grid;place-items:center;
+    box-shadow:0 4px 14px rgba(201,138,75,.25);
+  }
+  #send:disabled{opacity:.45;box-shadow:none}
+  .chat-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;padding:0 2px}
+  .chat-foot .note{color:#6d7a72;font-size:11px}
+  footer{color:#57635c;font-size:11px;text-align:center;padding:16px 0 4px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="mark">ز</div>
+      <div>
+        <h1>زي كلامها</h1>
+        <p class="tagline">محاكاة أسلوب كتابة، من الكلام اللي بتلزقه</p>
+      </div>
+    </div>
+    <nav class="tabs">
+      <button id="tabbtn-build" class="on" data-tab="build">الشخصية</button>
+      <button id="tabbtn-chat" data-tab="chat">المحادثة</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="tab-build" class="on">
+      <div class="card">
+        <h2>الصق كلامها</h2>
+        <p class="hint">رسالة في كل سطر. كل ما الكلام أكتر، الشخصية تطلع أقرب للأسلوب الحقيقي.</p>
+        <textarea id="samples" placeholder="صباح الخير يا قمر 🌸&#10;الحمدلله تمام، انت عامل ايه؟&#10;معلش على التأخير، كنت مشغولة شوية 😅&#10;..."></textarea>
+        <div class="row">
+          <button id="btn-build" class="primary">ابني الشخصية</button>
+          <button id="btn-demo" class="ghost">مثال</button>
+          <button id="btn-clear" class="ghost">امسح</button>
+        </div>
+
+        <div id="persona-box" hidden>
+          <div class="box-head">
+            <span>اللي فهمته من الأسلوب</span>
+            <span id="persona-meta">تقدر تعدّل فيه</span>
+          </div>
+          <textarea id="persona" spellcheck="false"></textarea>
+          <div class="row">
+            <button id="btn-save" class="primary">احفظ وابدأ الكلام</button>
+            <button id="btn-rebuild" class="ghost">رجّع اللي استخرجه</button>
+          </div>
+        </div>
+
+        <details class="privacy">
+          <summary>الخصوصية</summary>
+          <p>
+            الكلام اللي بتلزقه والمحادثة بيتحفظوا <b>في المتصفح على جهازك بس</b>، ومش بيتبعتوا لأي سيرفر بتاعنا.
+            وقت ما تولّد رد، آخر الرسايل ووصف الأسلوب بيروحوا لخدمة موديل <b>مجانية عامة</b> عشان تكتب الرد — مش سيرفر بتاعنا.
+            ولا كلمة من هنا بتتاخد من أي داتابيز أو من رسايل حد تاني: اللي تلزقه انت هو اللي بيتبني عليه.
+          </p>
+        </details>
+      </div>
+      <footer>مبنية على أسلوب الكتابة، مش على الشخص نفسه.</footer>
+    </section>
+
+    <section id="tab-chat">
+      <div id="chatlog"></div>
+      <div id="typing" hidden><i></i><i></i><i></i></div>
+      <form class="composer" id="composer">
+        <textarea id="input" rows="1" placeholder="اكتب رسالتك..."></textarea>
+        <button id="send" type="submit" aria-label="ابعت">↑</button>
+      </form>
+      <div class="chat-foot">
+        <button id="btn-reset-chat" class="ghost small">امسح المحادثة</button>
+        <span class="note">محاكاة للأسلوب، مش الشخص نفسه.</span>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var LS = {
+    samples: "zk_samples_v1",
+    summary: "zk_summary_v1",
+    examples: "zk_examples_v1",
+    features: "zk_features_v1",
+    chat: "zk_chat_v1"
+  };
+
+  var state = {
+    samples: "",
+    summary: "",
+    examples: [],
+    features: null,
+    chat: [],
+    busy: false
+  };
+
+  var $ = function(id){ return document.getElementById(id); };
+  var samplesEl = $("samples"), personaEl = $("persona"), personaBox = $("persona-box"),
+      chatlog = $("chatlog"), inputEl = $("input"), sendBtn = $("send"),
+      typingEl = $("typing");
+
+  /* ---------------- storage ---------------- */
+  function save(){
+    try{
+      localStorage.setItem(LS.samples, state.samples);
+      localStorage.setItem(LS.summary, state.summary);
+      localStorage.setItem(LS.examples, JSON.stringify(state.examples));
+      localStorage.setItem(LS.features, JSON.stringify(state.features || null));
+      localStorage.setItem(LS.chat, JSON.stringify(state.chat));
+    }catch(e){}
+  }
+  function load(){
+    try{
+      state.samples = localStorage.getItem(LS.samples) || "";
+      state.summary = localStorage.getItem(LS.summary) || "";
+      state.examples = JSON.parse(localStorage.getItem(LS.examples) || "[]");
+      state.features = JSON.parse(localStorage.getItem(LS.features) || "null");
+      state.chat = JSON.parse(localStorage.getItem(LS.chat) || "[]");
+    }catch(e){}
+    if(state.samples) samplesEl.value = state.samples;
+    if(state.summary){ personaEl.value = state.summary; personaBox.hidden = false; }
+  }
+
+  /* ---------------- text analysis ---------------- */
+  var EMOJI = /\p{Extended_Pictographic}/gu;
+  var EGY = ["ازيك","إزيك","ايه","إيه","عامل","عاملة","كويسة","كويس","خالص","بقى","بقه","كده","كدا","ماشي","تمام","يلا","يعني","حاجة","حاجه","مش","مفيش","فين","ازاي","إزاي","ليه","علشان","عشان","بتاع","بتاعة","دلوقتي","بعدين","طيب","حبيبتي","حبيبي","يا قمر","قلبي","روحي","اكيد","أكيد","هههه","ههههه","بحبك","وحشتيني","تسلمي","ربنا","الحمدلله","صباح الفل","صباح الخير","مساء الخير","تصبحي على خير","سلام","بص","خلاص","عادي","جامد","شكل","زي","دانت","انتي","انت","انا","أنا","احنا","هو","هي","دي","ده","معلش","فاكرة","فاكره","طبعا","أه","اه","لأ","لا"];
+  var MSA = ["أريد","لم","لن","هل","كيف","ماذا","أنتِ","هذا","هذه","الذي","التي","ليس","سوف","نعم","لكن","حيث","إنّ","أنّ","كذلك","بالتالي","أيضًا","أرجو","تحياتي"];
+  var STOP = {"من":1,"في":1,"على":1,"الى":1,"إلى":1,"عن":1,"مع":1,"ان":1,"أن":1,"إن":1,"هو":1,"هي":1,"انا":1,"أنا":1,"انت":1,"أنت":1,"مش":1,"لا":1,"ما":1,"و":1,"يا":1,"دي":1,"ده":1,"بس":1,"كل":1,"كان":1,"كانت":1,"ايه":1,"إيه":1,"ليه":1,"يعني":1,"بقى":1,"تمام":1,"كويس":1,"الحمدلله":1,"علي":1,"الي":1,"انا":1,"هو":1,"لو":1,"او":1,"أو":1,"ثم":1,"قد":1,"به":1,"بها":1,"منه":1,"عليه":1,"لي":1,"لك":1,"لنا":1,"هما":1,"احنا":1,"انتي":1,"انتم":1,"ازيك":1,"عامل":1,"عاملة":1};
+
+  function splitMessages(raw){
+    return String(raw || "")
+      .split(/\r?\n/)
+      .map(function(l){ return l.trim(); })
+      .filter(function(l){ return l && !/^[-=_*·•]{3,}$/.test(l); })
+      .map(function(l){
+        return l
+          .replace(/^[-•*·]\s*/, "")
+          .replace(/^(?:أنا|انا|هي|هى|هو|she|her|me)\s*[::]\s*/i, "")
+          .trim();
+      })
+      .filter(function(l){ return l.length > 1; });
+  }
+
+  function countMatches(arr, words){
+    var hits = 0, found = {};
+    arr.forEach(function(m){
+      words.forEach(function(w){
+        if(w.length < 3) return;
+        if(m.indexOf(w) !== -1){ hits++; found[w] = (found[w] || 0) + 1; }
+      });
+    });
+    return { hits: hits, found: found };
+  }
+
+  function topKeys(obj, n){
+    return Object.keys(obj).sort(function(a,b){ return obj[b]-obj[a]; }).slice(0, n);
+  }
+
+  function analyze(raw){
+    var msgs = splitMessages(raw);
+    if(!msgs.length) return null;
+
+    var totalChars = 0, shortCount = 0, longCount = 0, qCount = 0, exCount = 0,
+        dotsCount = 0, emojiMsgs = 0, laughHa = 0, laughEmoji = 0;
+    var emojiCounts = {}, wordCounts = {};
+    var greetings = [], checkins = [];
+
+    msgs.forEach(function(m){
+      totalChars += m.length;
+      if(m.length <= 20) shortCount++;
+      if(m.length >= 60) longCount++;
+      if(/[?؟]\s*$/.test(m)) qCount++;
+      if(/!/.test(m)) exCount++;
+      if(/\.\.\.|…/.test(m)) dotsCount++;
+
+      var em = m.match(EMOJI) || [];
+      if(em.length) emojiMsgs++;
+      em.forEach(function(e){ emojiCounts[e] = (emojiCounts[e] || 0) + 1; });
+      if(em.indexOf("😂") !== -1) laughEmoji++;
+
+      var ha = m.match(/ه{3,}/g);
+      if(ha) laughHa += ha.length;
+
+      var tokens = m.replace(/[^\u0621-\u064A0-9\s]/g, " ").split(/\s+/).filter(function(t){ return t.length >= 3 && !STOP[t]; });
+      tokens.forEach(function(t){ wordCounts[t] = (wordCounts[t] || 0) + 1; });
+
+      if(/^(السلام عليكم|صباح الخير|صباح الفل|صباح النور|مساء الخير|مساء الفل|ازيك|إزيك|هاي|أهلا|اهلا|أهلاً)/.test(m)) greetings.push(m.slice(0, 28));
+      if(/^(الحمدلله|الحمد لله|تمام|كويسة|كويس|بخير|زي الفل|ماشي|أه|اه|لا|مفيش)/.test(m) && m.length < 45) checkins.push(m.slice(0, 40));
+    });
+
+    var n = msgs.length;
+    var egy = countMatches(msgs, EGY);
+    var msa = countMatches(msgs, MSA);
+    var avg = Math.round(totalChars / n);
+    var avgWords = Math.round(msgs.join(" ").split(/\s+/).length / n);
+
+    var topEmojis = topKeys(emojiCounts, 5);
+    var topWords = Object.keys(wordCounts)
+      .filter(function(w){ return wordCounts[w] > 1 || n <= 6; })
+      .sort(function(a,b){ return wordCounts[b]-wordCounts[a]; })
+      .slice(0, 8);
+
+    // pick up to 7 representative samples: spread across the list, prefer short/medium
+    var examples = [];
+    var sorted = msgs.slice().sort(function(a,b){ return a.length - b.length; });
+    var pickIdx = [0, 0.2, 0.35, 0.5, 0.65, 0.8, 1].map(function(f){ return Math.floor(f * (sorted.length - 1)); });
+    pickIdx.forEach(function(i){
+      var m = sorted[i];
+      if(m && examples.indexOf(m) === -1 && m.length <= 160) examples.push(m);
+    });
+    if(examples.length < 4){
+      msgs.slice(0, 6).forEach(function(m){ if(examples.indexOf(m) === -1 && m.length <= 160) examples.push(m); });
+    }
+
+    var dialect = "مصري عامي";
+    if(egy.hits === 0 && msa.hits > 2) dialect = "فصحى";
+    else if(msa.hits > egy.hits * 1.6) dialect = "خليط فصحى وعامية";
+    else if(egy.hits === 0) dialect = "عامية بسيطة";
+
+    var lengthStyle = avg <= 25 ? "قصيرة جدًا" : avg <= 45 ? "قصيرة" : avg <= 90 ? "متوسطة" : "طويلة";
+
+    return {
+      n: n, avg: avg, avgWords: avgWords,
+      shortPct: Math.round(shortCount / n * 100),
+      longPct: Math.round(longCount / n * 100),
+      qPct: Math.round(qCount / n * 100),
+      exPct: Math.round(exCount / n * 100),
+      dotsPct: Math.round(dotsCount / n * 100),
+      emojiPct: Math.round(emojiMsgs / n * 100),
+      topEmojis: topEmojis,
+      topWords: topWords,
+      greetings: uniq(greetings).slice(0, 4),
+      checkins: uniq(checkins).slice(0, 3),
+      laughHa: laughHa,
+      laughEmoji: laughEmoji,
+      dialect: dialect,
+      lengthStyle: lengthStyle,
+      examples: examples
+    };
+  }
+
+  function uniq(a){
+    var seen = {}, out = [];
+    a.forEach(function(x){ if(!seen[x]){ seen[x] = 1; out.push(x); } });
+    return out;
+  }
+
+  function buildSummary(f){
+    var L = [];
+    L.push("اللهجة: " + f.dialect);
+    L.push("طول الرسالة: " + f.lengthStyle + " — متوسط " + f.avg + " حرف (" + f.avgWords + " كلمة)، و" + f.shortPct + "% من الرسايل أقصر من 20 حرف.");
+    L.push("الإيموجي: في " + f.emojiPct + "% من الرسايل" + (f.topEmojis.length ? " — أكترهم " + f.topEmojis.join(" ") : " — تقريبًا مفيش إيموجي") + ".");
+    L.push("علامات: " + (f.exPct > 15 ? "بتستخدم \"!\" كتير. " : "") + (f.dotsPct > 10 ? "وبتسيب \"...\" في آخر الكلام أحيانًا. " : "") + "الأسئلة " + f.qPct + "% من رسايلها.");
+    if(f.greetings.length) L.push("الافتتاحيات: " + f.greetings.join("، ") + ".");
+    if(f.checkins.length) L.push("ردّها على \"عاملة إيه\": " + f.checkins.join(" / ") + ".");
+    if(f.laughHa || f.laughEmoji){
+      var lg = [];
+      if(f.laughHa) lg.push("هههههه (" + f.laughHa + ")");
+      if(f.laughEmoji) lg.push("😂 (" + f.laughEmoji + ")");
+      L.push("الضحك: " + lg.join("، ") + ".");
+    }
+    if(f.topWords.length) L.push("كلماتها المتكررة: " + f.topWords.join("، ") + ".");
+    L.push("عدد الرسايل اللي اتبنت عليها: " + f.n + ".");
+    return L.join("\n");
+  }
+
+  function buildPrompt(summary, examples, f){
+    var rules = [
+      "انت بتحاكي أسلوب كتابة شخص في محادثة واتساب/شات. متقولش انك هو، ولو حد سألك قول انك محاكاة لأسلوب الكتابة.",
+      "اكتب بنفس اللهجة: " + (f ? f.dialect : "مصري عامي") + ".",
+      "خلي الردود بنفس الطول تقريبًا" + (f ? " (حوالي " + f.avg + " حرف، والقصير أفضل)" : "") + ". متكتبش فقرات طويلة.",
+      "استخدم الإيموجي بنفس المعدل تقريبًا" + (f && f.topEmojis.length ? " (أكترهم " + f.topEmojis.join(" ") + ")" : "") + "، ومتحطش إيموجي في كل رسالة.",
+      "رد كأنك بترد على صاحبك: من غير مقدمات ولا شرح ولا اعتذار طويل. سؤال بسؤال، وإجابة قصيرة بإجابة قصيرة.",
+      "متبدأش كل رد بنفس الكلمة، ومتكررش نفس الجملة.",
+      "لو مش فاهم حاجة، اسأل سؤال قصير بدل ما تخترع."
+    ].join("\n");
+
+    var ex = examples && examples.length
+      ? "\n\nأمثلة حقيقية على طريقة كلامه (ردود كتبها هو):\n" + examples.map(function(e){ return "- " + e; }).join("\n")
+      : "";
+
+    return "خصائص الأسلوب:\n" + summary + ex + "\n\nقواعد الرد:\n" + rules;
+  }
+
+  /* ---------------- build flow ---------------- */
+  function doBuild(){
+    var raw = samplesEl.value.trim();
+    if(raw.length < 12){
+      alert("لزق كلام أكتر شوية (سطرين على الأقل) عشان أقدر أفهم الأسلوب.");
+      return;
+    }
+    var f = analyze(raw);
+    if(!f || f.n < 2){
+      alert("محتاج سطرين على الأقل، كل سطر رسالة.");
+      return;
+    }
+    state.samples = raw;
+    state.features = f;
+    state.examples = f.examples;
+    state.summary = buildSummary(f);
+    personaEl.value = state.summary;
+    personaBox.hidden = false;
+    $("persona-meta").textContent = f.n + " رسالة · تقدر تعدّل";
+    save();
+    personaBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  function savePersona(){
+    state.summary = personaEl.value.trim();
+    if(!state.summary){ alert("وصف الأسلوب فاضي."); return; }
+    state.samples = samplesEl.value;
+    save();
+    switchTab("chat");
+    renderChat();
+  }
+
+  /* ---------------- chat ---------------- */
+  function pushMsg(role, text){
+    state.chat.push({ role: role, text: text, ts: Date.now() });
+    if(state.chat.length > 200) state.chat = state.chat.slice(-200);
+    save();
+    renderChat();
+  }
+
+  function renderChat(){
+    chatlog.innerHTML = "";
+    if(!state.chat.length){
+      var e = document.createElement("div");
+      e.className = "empty";
+      if(!state.summary){
+        e.innerHTML = "<span class='big'>✍️</span>لسه مفيش شخصية.<br>روح لتاب «الشخصية» والصق كلامها الأول.";
+      } else {
+        e.innerHTML = "<span class='big'>💬</span>الشخصية جاهزة.<br>اكتب أول رسالة، وهو هيرد بنفس الأسلوب.";
+      }
+      chatlog.appendChild(e);
+      return;
+    }
+    state.chat.forEach(function(m){
+      var d = document.createElement("div");
+      d.className = "msg " + (m.role === "user" ? "user" : "bot");
+      d.textContent = m.text;
+      chatlog.appendChild(d);
+    });
+    chatlog.scrollTop = chatlog.scrollHeight;
+  }
+
+  function setTyping(on){
+    typingEl.hidden = !on;
+    if(on) chatlog.scrollTop = chatlog.scrollHeight;
+  }
+
+  function historyForModel(){
+    return state.chat
+      .slice(-14)
+      .map(function(m){ return { role: m.role === "user" ? "user" : "assistant", content: m.text }; });
+  }
+
+  function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+
+  function flattenPrompt(system, msgs){
+    var s = system + "\n\n";
+    msgs.forEach(function(m){
+      s += (m.role === "user" ? "هو: " : "أنا: ") + m.content + "\n";
+    });
+    s += "أنا:";
+    return s;
+  }
+
+  async function askModel(msgs){
+    var system = buildPrompt(state.summary, state.examples, state.features);
+    var body = {
+      model: "openai",
+      messages: [{ role: "system", content: system }].concat(msgs),
+      temperature: 0.9,
+      max_tokens: 260,
+      private: true,
+      referrer: "zy-kalamha"
+    };
+
+    var lastErr = null;
+    for(var attempt = 0; attempt < 2; attempt++){
+      try{
+        var res = await fetch("https://text.pollinations.ai/openai", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+
+        if(res.ok){
+          var j = await res.json();
+          var txt = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+          if(txt && txt.trim()) return txt.trim();
+          lastErr = { kind: "empty" };
+        } else if(res.status === 402 || res.status === 429){
+          var ra = parseInt(res.headers.get("retry-after") || "45", 10);
+          if(isNaN(ra) || ra < 1) ra = 45;
+          lastErr = { kind: "limit", retryAfter: ra };
+          break;
+        } else {
+          lastErr = { kind: "http", status: res.status };
+        }
+      }catch(err){
+        lastErr = { kind: "network" };
+      }
+      if(attempt === 0) await sleep(1200);
+    }
+
+    // fallback: GET text endpoint with a flattened conversation
+    if(lastErr && lastErr.kind !== "limit"){
+      try{
+        var flat = flattenPrompt(system, msgs);
+        var url = "https://text.pollinations.ai/" + encodeURIComponent(flat) + "?model=openai&referrer=zy-kalamha";
+        var r2 = await fetch(url);
+        if(r2.ok){
+          var t2 = await r2.text();
+          if(t2 && t2.trim()) return t2.trim();
+        } else if(r2.status === 402 || r2.status === 429){
+          var ra2 = parseInt(r2.headers.get("retry-after") || "45", 10);
+          lastErr = { kind: "limit", retryAfter: isNaN(ra2) ? 45 : ra2 };
+        }
+      }catch(e){}
+    }
+    throw lastErr || { kind: "network" };
+  }
+
+  function notice(text, opts){
+    opts = opts || {};
+    var d = document.createElement("div");
+    d.className = "notice" + (opts.err ? " err" : "");
+    d.textContent = text;
+    if(opts.retry){
+      var b = document.createElement("button");
+      b.className = "ghost small";
+      b.textContent = "جرّب تاني";
+      b.onclick = function(){ d.remove(); opts.retry(); };
+      if(opts.seconds){
+        b.disabled = true;
+        var left = opts.seconds;
+        b.textContent = "جرّب بعد " + left;
+        var t = setInterval(function(){
+          left--;
+          if(left <= 0){ clearInterval(t); b.disabled = false; b.textContent = "جرّب تاني"; }
+          else b.textContent = "جرّب بعد " + left;
+        }, 1000);
+      }
+      d.appendChild(b);
+    }
+    chatlog.appendChild(d);
+    chatlog.scrollTop = chatlog.scrollHeight;
+  }
+
+  async function sendMessage(){
+    var text = inputEl.value.trim();
+    if(!text || state.busy) return;
+    if(!state.summary){
+      switchTab("build");
+      return;
+    }
+    inputEl.value = "";
+    autosize();
+    pushMsg("user", text);
+    await reply();
+  }
+
+  async function reply(){
+    if(state.busy) return;
+    state.busy = true;
+    sendBtn.disabled = true;
+    setTyping(true);
+    try{
+      var out = await askModel(historyForModel());
+      setTyping(false);
+      pushMsg("bot", out);
+    }catch(err){
+      setTyping(false);
+      if(err && err.kind === "limit"){
+        notice("الخدمة المجانية بتسمح برسالة كل شوية. استنى " + err.retryAfter + " ثانية وجرّب تاني.", {
+          retry: reply, seconds: err.retryAfter
+        });
+      } else {
+        notice("مش عارف أوصل للموديل دلوقتي. اتأكد من النت وجرّب تاني.", { err: true, retry: reply });
+      }
+    }finally{
+      state.busy = false;
+      sendBtn.disabled = false;
+    }
+  }
+
+  /* ---------------- tabs & events ---------------- */
+  function switchTab(name){
+    document.querySelectorAll(".tabs button").forEach(function(b){
+      b.classList.toggle("on", b.dataset.tab === name);
+    });
+    $("tab-build").classList.toggle("on", name === "build");
+    $("tab-chat").classList.toggle("on", name === "chat");
+    if(name === "chat"){ renderChat(); setTimeout(function(){ inputEl.focus(); }, 60); }
+  }
+
+  document.querySelectorAll(".tabs button").forEach(function(b){
+    b.addEventListener("click", function(){ switchTab(b.dataset.tab); });
+  });
+
+  function autosize(){
+    inputEl.style.height = "auto";
+    inputEl.style.height = Math.min(inputEl.scrollHeight, 130) + "px";
+  }
+
+  inputEl.addEventListener("input", autosize);
+  inputEl.addEventListener("keydown", function(e){
+    if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); sendMessage(); }
+  });
+  $("composer").addEventListener("submit", function(e){ e.preventDefault(); sendMessage(); });
+
+  $("btn-build").addEventListener("click", doBuild);
+  $("btn-save").addEventListener("click", savePersona);
+  $("btn-clear").addEventListener("click", function(){
+    if(!confirm("تمسح الكلام اللي ملزقه؟")) return;
+    samplesEl.value = ""; personaEl.value = ""; personaBox.hidden = true;
+    state.samples = ""; state.summary = ""; state.examples = []; state.features = null;
+    save();
+  });
+  $("btn-rebuild").addEventListener("click", function(){
+    if(!state.features) return;
+    state.summary = buildSummary(state.features);
+    personaEl.value = state.summary;
+    save();
+  });
+  $("btn-demo").addEventListener("click", function(){
+    samplesEl.value = [
+      "صباح الخير يا قمر 🌸",
+      "الحمدلله تمام، انتي عاملة ايه؟",
+      "معلش كنت مشغولة شوية 😅",
+      "لا خلاص متقلقيش، كله تمام",
+      "هههههه دانتي بتفكري كتير أوي",
+      "طيب يلا نتفق على ميعاد، أنا فاضية بعد ٦",
+      "وحشتيني والله 🤍",
+      "ماشي، هكلمك بكرة الصبح"
+    ].join("\n");
+    doBuild();
+  });
+  $("btn-reset-chat").addEventListener("click", function(){
+    if(!state.chat.length) return;
+    if(!confirm("تمسح المحادثة كلها؟")) return;
+    state.chat = []; save(); renderChat();
+  });
+
+  load();
+  renderChat();
+  if(state.summary) $("persona-meta").textContent = (state.features ? state.features.n + " رسالة · " : "") + "تقدر تعدّل";
+})();
+</script>
+</body>
+</html>
