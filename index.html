@@ -635,8 +635,13 @@
     sendBtn.disabled = true;
     setTyping(true);
     try{
-      var out = clean(out);
+      var out = "";
+      for(var i = 0; i < 2 && !out; i++){
+        var raw = await askModel(historyForModel());
+        out = clean(raw) || String(raw || "").trim();
+      }
       setTyping(false);
+      if(!out) throw { kind: "empty" };
       pushMsg("bot", out);
     }catch(err){
       setTyping(false);
